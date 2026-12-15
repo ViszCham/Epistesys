@@ -245,8 +245,7 @@ pub fn original_product_connection(unbound: bool) {
         capture_original_product_profile_current, evaluate_original_product_current,
         measure_original_product_pair_current, original_product_compression_definition,
         original_product_description_definition, original_product_exact_preservation_definition,
-        OriginalProductError,
-        OriginalProductObservers, OriginalProductState,
+        OriginalProductError, OriginalProductObservers, OriginalProductState,
     };
     native::with_fixture(
         Options {
@@ -255,11 +254,19 @@ pub fn original_product_connection(unbound: bool) {
         },
         |f| {
             let dictionary = expected::dictionary(expected::declarations(f.cases));
-            let package = lc631_runtime::product_cost::prepare_copy_pack_current(&f.input, f.view).unwrap();
-            let same_baseline = lc631_runtime::product_cost::prepare_copy_pack_current(&f.second, f.view).unwrap();
+            let package =
+                lc631_runtime::product_cost::prepare_copy_pack_current(&f.input, f.view).unwrap();
+            let same_baseline =
+                lc631_runtime::product_cost::prepare_copy_pack_current(&f.second, f.view).unwrap();
             assert_eq!(package.as_inline().dictionary, dictionary);
-            assert_eq!(package.as_inline().dictionary, same_baseline.as_inline().dictionary);
-            assert_eq!(package.as_inline().adapter, same_baseline.as_inline().adapter);
+            assert_eq!(
+                package.as_inline().dictionary,
+                same_baseline.as_inline().dictionary
+            );
+            assert_eq!(
+                package.as_inline().adapter,
+                same_baseline.as_inline().adapter
+            );
             let encoding = declare_cost_profile(
                 ProfileSpec::copy_pack_tree_v1(package.as_inline().runtime),
                 f.view,
@@ -282,8 +289,14 @@ pub fn original_product_connection(unbound: bool) {
                 tl_reduction_policy: f.input.owners.tl_root.digest(),
             };
             let definitions = [
-                (M::DescriptionBits, original_product_description_definition(encoding.digest())),
-                (M::Compression, original_product_compression_definition(encoding.digest())),
+                (
+                    M::DescriptionBits,
+                    original_product_description_definition(encoding.digest()),
+                ),
+                (
+                    M::Compression,
+                    original_product_compression_definition(encoding.digest()),
+                ),
                 (M::CounterexampleRisk, risk.definition),
             ];
             let make_profile = |binding, bits| {
