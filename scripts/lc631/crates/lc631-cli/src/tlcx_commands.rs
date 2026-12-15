@@ -73,6 +73,11 @@ pub struct ParsedCommand<'a> {
     kind: Kind,
     prompt: Option<&'a str>,
     stdin: bool,
+    condition_query: bool,
+    condition_structure: bool,
+    condition_reframe: bool,
+    condition_model_recheck: bool,
+    condition_asp_recheck: bool,
     task: TaskKind,
     artifact: Option<&'a str>,
     store_root: Option<&'a str>,
@@ -143,6 +148,11 @@ pub fn parse(arguments: &[String]) -> Result<ParsedCommand<'_>, CommandError> {
         kind,
         prompt: None,
         stdin: false,
+        condition_query: false,
+        condition_structure: false,
+        condition_reframe: false,
+        condition_model_recheck: false,
+        condition_asp_recheck: false,
         task: TaskKind::Reasoning,
         artifact: None,
         store_root: None,
@@ -157,6 +167,46 @@ pub fn parse(arguments: &[String]) -> Result<ParsedCommand<'_>, CommandError> {
     let mut index = 1;
     while index < arguments.len() {
         let option = arguments[index].as_str();
+        if option == "--condition-query" {
+            if parsed.condition_query {
+                return Err(CommandError::DuplicateOption);
+            }
+            parsed.condition_query = true;
+            index += 1;
+            continue;
+        }
+        if option == "--condition-reframe" {
+            if parsed.condition_reframe {
+                return Err(CommandError::DuplicateOption);
+            }
+            parsed.condition_reframe = true;
+            index += 1;
+            continue;
+        }
+        if option == "--condition-structure" {
+            if parsed.condition_structure {
+                return Err(CommandError::DuplicateOption);
+            }
+            parsed.condition_structure = true;
+            index += 1;
+            continue;
+        }
+        if option == "--condition-asp-recheck" {
+            if parsed.condition_asp_recheck {
+                return Err(CommandError::DuplicateOption);
+            }
+            parsed.condition_asp_recheck = true;
+            index += 1;
+            continue;
+        }
+        if option == "--condition-model-recheck" {
+            if parsed.condition_model_recheck {
+                return Err(CommandError::DuplicateOption);
+            }
+            parsed.condition_model_recheck = true;
+            index += 1;
+            continue;
+        }
         if option == "--prompt-stdin" {
             if parsed.stdin {
                 return Err(CommandError::DuplicateOption);
@@ -263,6 +313,7 @@ pub fn parse(arguments: &[String]) -> Result<ParsedCommand<'_>, CommandError> {
     }
     if parsed.input_format.is_none()
         && ((parsed.solver_registry.is_some()
+            && !parsed.condition_query
             && !(parsed.store_root.is_some() && parsed.kind == Kind::Resume))
             || goal_seen
             || parsed.evaluation_profile.is_some()
@@ -274,6 +325,36 @@ pub fn parse(arguments: &[String]) -> Result<ParsedCommand<'_>, CommandError> {
         && parsed.goal_policy != GoalPolicyArgument::DeclaredSourceObjective
     {
         return Err(CommandError::InvalidObjectiveStep);
+    }
+    if (parsed.condition_model_recheck && parsed.condition_asp_recheck)
+        || ((parsed.condition_model_recheck || parsed.condition_asp_recheck)
+            && (!parsed.condition_query || parsed.solver_registry.is_none()))
+    {
+        return Err(CommandError::UnexpectedInput);
+    }
+    if parsed.condition_reframe
+        && (!parsed.condition_query
+            || parsed.condition_structure
+            || parsed.solver_registry.is_some())
+    {
+        return Err(CommandError::UnexpectedInput);
+    }
+    if parsed.condition_structure
+        && (!parsed.condition_query
+            || (parsed.solver_registry.is_some()
+                && !parsed.condition_model_recheck
+                && !parsed.condition_asp_recheck))
+    {
+        return Err(CommandError::UnexpectedInput);
+    }
+    if parsed.condition_query
+        && (parsed.kind != Kind::Solve
+            || parsed.input_format.is_some()
+            || parsed.store_root.is_some()
+            || parsed.artifact.is_some()
+            || !matches!(parsed.task, TaskKind::Reasoning | TaskKind::Mathematics))
+    {
+        return Err(CommandError::UnexpectedInput);
     }
     parsed.validate(task_seen)?;
     Ok(parsed)
@@ -402,7 +483,7 @@ pub fn run_io(
     output: &mut impl Write,
 ) -> Result<CommandObservation, CommandError> {
     let command = parse(arguments)?;
-    if command.input_format.is_some() || command.store_root.is_some() {
+    if command.condition_query || command.input_format.is_some() || command.store_root.is_some() {
         // This legacy diagnostic adapter owns no operational services. Never
         // silently substitute its pure runtime for an explicit formal request.
         return Err(CommandError::ServicesRequired);

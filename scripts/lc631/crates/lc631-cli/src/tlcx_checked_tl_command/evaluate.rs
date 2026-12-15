@@ -1,10 +1,12 @@
 //! One raw-config-bound run of real finite producers and current owned reduction.
 use super::{config, MAX_CONFIG, MAX_OUTPUT};
+use lc631_analysis::creativity_measurement::formula::OriginalFormula;
 use lc631_core::context::{ContextRevision, SourceRevision};
 use lc631_runtime::{
     checked_tl_reduction::input::*,
     checked_tl_reduction::{self as reduction, Gate, Owners, RootPlan, TupleCandidate},
     joint_selection::AxisValue,
+    original_score_pending,
     resource::*,
     spatiotemporal_selection::{SpatialOwner, TemporalOwner},
     temporal_preservation::TemporalModelInput,
@@ -17,7 +19,19 @@ struct Interval {
     upper: String,
 }
 #[derive(Serialize)]
+struct CreativityObservation {
+    profile: &'static str,
+    temporal_loss_exact: Option<Interval>,
+    spatial_loss_exact: Option<Interval>,
+    translation_loss_exact: Option<Interval>,
+    f1_missing_metric_ids: Vec<u16>,
+    f2_missing_metric_ids: Vec<u16>,
+    score_state: &'static str,
+}
+#[derive(Serialize)]
 struct Output {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    creativity_observation: Option<CreativityObservation>,
     schema_version: &'static str,
     profile: &'static str,
     input_basis: &'static str,
@@ -60,7 +74,11 @@ fn hex(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|v| format!("{v:02x}")).collect()
 }
 
-pub(super) fn produce(raw: &str, view: &ResourceReservationView<'_>) -> Result<Vec<u8>, String> {
+pub(super) fn produce(
+    raw: &str,
+    observe_creativity: bool,
+    view: &ResourceReservationView<'_>,
+) -> Result<Vec<u8>, String> {
     if raw.is_empty() || raw.len() > MAX_CONFIG {
         return Err("tl_config:Limit".into());
     }
@@ -134,7 +152,39 @@ pub(super) fn produce(raw: &str, view: &ResourceReservationView<'_>) -> Result<V
     let report = reduced
         .current(&root, &candidate, view)
         .map_err(|e| format!("tl_current:{e:?}"))?;
+    let creativity_observation = if observe_creativity {
+        Some(
+            original_score_pending::with_tuple_observation(
+                &root,
+                &candidate,
+                &reduced,
+                view,
+                |current| {
+                    let missing = |formula| {
+                        current
+                            .missing_leaves(formula)
+                            .iter()
+                            .map(|metric| *metric as u16)
+                            .collect()
+                    };
+                    CreativityObservation {
+                        profile: "given_same_tuple_exact_tl.v1",
+                        temporal_loss_exact: current.temporal().map(interval),
+                        spatial_loss_exact: current.spatial().map(interval),
+                        translation_loss_exact: current.translation_loss().map(interval),
+                        f1_missing_metric_ids: missing(OriginalFormula::F1V1),
+                        f2_missing_metric_ids: missing(OriginalFormula::F2V1),
+                        score_state: "no_scalar",
+                    }
+                },
+            )
+            .map_err(|e| format!("tl_creativity_observation:{e:?}"))?,
+        )
+    } else {
+        None
+    };
     let output = Output {
+        creativity_observation,
         schema_version: "epistesys-given-tl-tuple-result.v1",
         profile: reduction::PROFILE,
         input_basis: "given",

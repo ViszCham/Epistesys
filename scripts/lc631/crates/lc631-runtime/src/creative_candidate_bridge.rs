@@ -2,6 +2,8 @@
 //! Given source/AST correspondence and shared IR are not independent world evidence.
 #![forbid(unsafe_code)]
 mod admission;
+mod condition_profile;
+pub mod condition_reframe;
 mod generate;
 pub mod measurement;
 pub mod semantic_configuration;

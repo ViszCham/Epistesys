@@ -134,21 +134,53 @@ struct RegistryConfig {
 }
 enum Backend {
     Z3,
+    Clingo,
 }
 impl<'de> Deserialize<'de> for Backend {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        exact_tag(d, "z3", Self::Z3)
+        struct BackendTag;
+        impl<'de> Visitor<'de> for BackendTag {
+            type Value = Backend;
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("z3 or clingo as a string")
+            }
+            fn visit_str<E: serde::de::Error>(self, tag: &str) -> Result<Backend, E> {
+                match tag {
+                    "z3" => Ok(Backend::Z3),
+                    "clingo" => Ok(Backend::Clingo),
+                    _ => Err(E::custom("unsupported backend tag")),
+                }
+            }
+        }
+        d.deserialize_str(BackendTag)
     }
 }
 enum Profile {
     QfLia,
+    Asp,
 }
 impl<'de> Deserialize<'de> for Profile {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        exact_tag(d, "smt_boolean_qf_lia", Self::QfLia)
+        struct ProfileTag;
+        impl<'de> Visitor<'de> for ProfileTag {
+            type Value = Profile;
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("smt_boolean_qf_lia or asp_finite_ground_normal as a string")
+            }
+            fn visit_str<E: serde::de::Error>(self, tag: &str) -> Result<Profile, E> {
+                match tag {
+                    "smt_boolean_qf_lia" => Ok(Profile::QfLia),
+                    "asp_finite_ground_normal" => Ok(Profile::Asp),
+                    _ => Err(E::custom("unsupported profile tag")),
+                }
+            }
+        }
+        d.deserialize_str(ProfileTag)
     }
 }
+
 enum Protocol {
+    ClingoStatusV1,
     StatusV1,
     WireV2,
 }
@@ -158,10 +190,13 @@ impl<'de> Deserialize<'de> for Protocol {
         impl<'de> Visitor<'de> for ProtocolTag {
             type Value = Protocol;
             fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str("smt_lib_status_v1 or smt_lib_payload_wire_v2 as a string")
+                f.write_str(
+                    "smt_lib_status_v1, smt_lib_payload_wire_v2 or clingo_status_v1 as a string",
+                )
             }
             fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<Protocol, E> {
                 match text {
+                    "clingo_status_v1" => Ok(Protocol::ClingoStatusV1),
                     "smt_lib_status_v1" => Ok(Protocol::StatusV1),
                     "smt_lib_payload_wire_v2" => Ok(Protocol::WireV2),
                     _ => Err(E::custom("unsupported protocol tag")),
@@ -224,23 +259,37 @@ struct Caps {
 }
 impl Entry {
     fn into_registration(self) -> Result<SolverRegistration, RegistryConfigError> {
-        let Backend::Z3 = self.id;
-        let Profile::QfLia = self.profile;
-        let protocol = match self.protocol {
-            Protocol::StatusV1 => SolverProtocol::SmtLibStatusV1,
-            Protocol::WireV2 => SolverProtocol::SmtLibPayloadWireV2,
+        let args = self.fixed_arguments.0.as_slice();
+        let (backend, profile, protocol) = match (self.id, self.profile, self.protocol) {
+            (Backend::Z3, Profile::QfLia, protocol) if args == ["-in", "-smt2"] => {
+                let protocol = match protocol {
+                    Protocol::StatusV1 => SolverProtocol::SmtLibStatusV1,
+                    Protocol::WireV2 => SolverProtocol::SmtLibPayloadWireV2,
+                    Protocol::ClingoStatusV1 => {
+                        return Err(RegistryConfigError::UnsupportedArguments)
+                    }
+                };
+                (BackendId::Z3, LogicProfile::SmtBooleanQfLia, protocol)
+            }
+            (Backend::Clingo, Profile::Asp, Protocol::ClingoStatusV1)
+                if args == ["-I", "-B", "-m", "clingo", "--models=0", "-"] =>
+            {
+                (
+                    BackendId::Clingo,
+                    LogicProfile::AspFiniteGroundNormal,
+                    SolverProtocol::ClingoStatusV1,
+                )
+            }
+            _ => return Err(RegistryConfigError::UnsupportedArguments),
         };
-        if self.fixed_arguments.0.as_slice() != ["-in", "-smt2"] {
-            return Err(RegistryConfigError::UnsupportedArguments);
-        }
         if self.caps.max_disk_bytes != 0 {
             return Err(RegistryConfigError::UnsupportedDiskBudget);
         }
         let digest = decode_digest(&self.binary_sha256)?;
         let c = self.caps;
         SolverRegistration::checked(
-            BackendId::Z3,
-            LogicProfile::SmtBooleanQfLia,
+            backend,
+            profile,
             protocol,
             &self.executable,
             &self.version,

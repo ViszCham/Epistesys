@@ -45,6 +45,7 @@ pub struct Options {
     pub renamed: bool,
     pub reverse_responses: bool,
     pub expiry: bool,
+    pub use_unbound_score_identity: bool,
     pub single_atom: bool,
     pub changed_unused: bool,
     pub secondary_clock: bool,
@@ -66,6 +67,7 @@ pub fn with_fixture<R>(
         renamed,
         reverse_responses,
         expiry,
+        use_unbound_score_identity,
         single_atom,
         changed_unused,
         secondary_clock,
@@ -213,12 +215,23 @@ pub fn with_fixture<R>(
         &view,
     )
     .unwrap();
-    let binding = |n| risk::CandidateBinding {
-        id: CandidateId(n),
-        candidate_digest: models::pin(20 + n as u8),
-        context,
-        target: models::pin(30 + n as u8),
-        transform: models::pin(40 + n as u8),
+    let binding = |n| {
+        if use_unbound_score_identity {
+            return risk::CandidateBinding {
+                id: CandidateId(n),
+                candidate_digest: models::pin(20 + n as u8),
+                context,
+                target: models::pin(30 + n as u8),
+                transform: models::pin(40 + n as u8),
+            };
+        }
+        lc631_runtime::product_cost::original_product_candidate_binding(
+            &plan,
+            if n == 1 { &target } else { &baseline },
+            CandidateId(n),
+            &view,
+        )
+        .unwrap()
     };
     let frozen_base = risk::bind_candidate(&catalog, binding(0), &base_responses, &view).unwrap();
     let base_risk = risk::execute(&frozen_base, &view).unwrap();

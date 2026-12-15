@@ -101,6 +101,24 @@ impl FormulaProfile {
     pub const fn binding(&self) -> FormulaBinding {
         self.binding
     }
+    pub fn matches_definition(&self, metric: ComponentMetric, definition: Digest32) -> bool {
+        self.check_component_definition(metric, definition).is_ok()
+    }
+    /// Validate the metric protocol independently of whether a complete score
+    /// is possible. A partial observation must not hide incompatible pins.
+    pub fn check_component_definition(
+        &self,
+        metric: ComponentMetric,
+        definition: Digest32,
+    ) -> Result<(), FormulaError> {
+        if self.definition(metric)? != definition {
+            return Err(FormulaError::DefinitionMismatch(metric));
+        }
+        Ok(())
+    }
+    pub fn matches_baseline_bits(&self, bits: u64) -> bool {
+        self.scales.baseline_bits == Rational::from_integer(bits.into())
+    }
     pub fn ranking_allowed(&self, version: OriginalFormula) -> Result<(), FormulaError> {
         if self.degenerate(version) {
             return Err(FormulaError::DegenerateWeights);

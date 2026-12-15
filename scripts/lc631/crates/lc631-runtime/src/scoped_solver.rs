@@ -24,6 +24,7 @@ use crate::solver_lowering::PreparedAbstractSatisfiabilityQuery;
 
 mod current;
 pub use current::ScopedCurrentLookupError;
+pub use lc631_solvers::{runner::ProcessRunState, LogicalResult, Satisfiability};
 
 #[derive(Debug)]
 struct ScopedEntry<'prepared, 'task> {

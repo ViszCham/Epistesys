@@ -12,6 +12,7 @@ use lc631_runtime::resource::{
 pub(crate) use output::encode_pretty_bounded;
 pub use output::write_pretty_json;
 
+const PRODUCT_SCORE_RAM: u64 = 192 * 1024 * 1024;
 const COMMAND_DISK_LIMIT: u64 = 256 * 1024 * 1024;
 const HOST_KEY_DISK_BYTES: u64 = 65;
 /// Media scratch and its persisted receipt key share one fixed command budget.
@@ -150,8 +151,14 @@ impl CommandIo {
         })
     }
     pub(crate) fn begin(owner: &ResourceBroker) -> Result<Self, String> {
+        Self::begin_with_ram(owner, 128 * 1024 * 1024)
+    }
+    pub(crate) fn begin_product_score(owner: &ResourceBroker) -> Result<Self, String> {
+        Self::begin_with_ram(owner, PRODUCT_SCORE_RAM + 8 * 1024 * 1024)
+    }
+    fn begin_with_ram(owner: &ResourceBroker, ram: u64) -> Result<Self, String> {
         let limits = ResourceLimits::checked([
-            128 * 1024 * 1024,
+            ram,
             COMMAND_DISK_LIMIT,
             64 * 1024 * 1024,
             16 * 1024 * 1024,
@@ -260,6 +267,63 @@ impl CommandIo {
             &requests,
             operation,
         )
+    }
+
+    /// Source-bound budget for a single explicitly requested solver attempt.
+    pub(crate) fn with_condition_solver_view<T>(
+        &self,
+        source: &str,
+        include_structure: bool,
+        operation: impl FnOnce(&ResourceReservationView<'_>) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let output = crate::tlcx_commands::MAX_SUMMARY_BYTES as u64;
+        let ram = lc631_runtime::solve_preparation::PREPARATION_RAM_FLOOR
+            + 64 * 1024 * 1024
+            + crate::tlcx_commands::services::CONFIG_RAM_BYTES
+            + output * 2;
+        let requests = [
+            checked_request(ResourceKind::Ram, ram).map_err(resource_error)?,
+            checked_request(
+                ResourceKind::Output,
+                if include_structure {
+                    8 * 1024 * 1024
+                } else {
+                    output + 8192
+                },
+            )
+            .map_err(resource_error)?,
+            checked_request(ResourceKind::Child, 1).map_err(resource_error)?,
+            checked_request(ResourceKind::Cleanup, output).map_err(resource_error)?,
+        ];
+        self.with_reserved_binding(
+            lc631_core::context::SourceRevision::of(source).digest(),
+            output,
+            output,
+            &requests,
+            |view| Ok(operation(view)),
+        )
+        .map_err(resource_error)?
+    }
+
+    pub(crate) fn with_condition_structure_view<T>(
+        &self,
+        source: &str,
+        operation: impl FnOnce(&ResourceReservationView<'_>) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let cap = crate::tlcx_commands::MAX_SUMMARY_BYTES as u64;
+        let requests = [
+            checked_request(ResourceKind::Ram, 64 * 1024 * 1024).map_err(resource_error)?,
+            // Plan plus two measurements retain 2 MiB apiece; allow their selection receipt.
+            checked_request(ResourceKind::Output, 8 * 1024 * 1024).map_err(resource_error)?,
+        ];
+        self.with_reserved_binding(
+            lc631_core::context::SourceRevision::of(source).digest(),
+            cap,
+            cap,
+            &requests,
+            |view| Ok(operation(view)),
+        )
+        .map_err(resource_error)?
     }
 
     /// Reuse this command's run and cancellation state for bounded preparation.

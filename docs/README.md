@@ -4,7 +4,7 @@
 
 ## 日本語
 
-初めて使う方は[会話とコーディングの支援](coding-and-conversation-assistance.md#日本語)から、手元で動かす方は[実行ガイド](execution-guide.md#日本語)から始めてください。現在の版は **Beta-7.1**（`7.1.0-beta.1`）です。
+初めて使う方は[会話とコーディングの支援](coding-and-conversation-assistance.md#日本語)から、手元で動かす方は[実行ガイド](execution-guide.md#日本語)から始めてください。現在の版は **Beta-7.2**（`7.2.0-beta.1`）です。
 
 ### 読者別の参照経路
 
@@ -15,14 +15,14 @@
 | Codexで使いたい。別のツールから結果を読みたい。 | [プラグインの接続](plugin-host-integration.md#日本語) · [呼び出す入口の選択](codex-default-routing.md#日本語) · [データ形式と互換性](dgcl-wire-compatibility.md) |
 | 要求が検証計画になるまでの処理を追いたい。 | [アーキテクチャと用語](system-architecture.md#日本語) · [完了判定・実行記録のスキーマ](../schemas/closure-and-receipt-contract.md) |
 | 写像保存損失や構造再編評価値を計算したい。 | [EpiMapLoss](epimaploss-epirecompscore-formulas.md#map-ja) · [EpiRecompScore F1・F2](epimaploss-epirecompscore-formulas.md#score-ja) · [全40成分と計算例](epimaploss-epirecompscore-formulas.md#catalog-ja) · [測定契約](tlcx-tl-screative-measurement-contract-v1-2026-10-29.md) |
-| 現行版で何を確かめたか知りたい。 | [Beta-7.1の検証記録](epistesys-7.1.0-beta.1-release-notes-2026-11-06.md#日本語) · [既知の制約](known-limitations.md#日本語) |
+| 現行版で何を確かめたか知りたい。 | [Beta-7.2の検証記録](epistesys-7.2.0-beta.1-release-notes-2026-12-16.md#日本語) · [既知の制約](known-limitations.md#日本語) |
 
 ### 文書の役割
 
 | 種別 | 参照先と読み方 |
 | --- | --- |
 | 仕様・実行条件 | [アーキテクチャ](system-architecture.md#日本語)、[DGCL実行契約](dgcl-operating-profile-and-closure.md#日本語)、[wire互換性](dgcl-wire-compatibility.md)で、型・状態・操作の条件を確認する。 |
-| 現行版の検証記録 | [Beta-7.1の記録](epistesys-7.1.0-beta.1-release-notes-2026-11-06.md#日本語)で、対象の版・環境・結果・未確認点を確認する。以前の版は下の履歴資料へ分けている。 |
+| 現行版の検証記録 | [Beta-7.2の記録](epistesys-7.2.0-beta.1-release-notes-2026-12-16.md#日本語)で、対象の版・環境・結果・未確認点を確認する。以前の版は下の履歴資料へ分けている。 |
 | 実装計画・評価案 | [TLCXロードマップ](epistesys-tlcx-contextual-multilogic-loss-creativity-roadmap-2026-10-28.md)は依存関係と完了条件を、[設計の評価項目](research-hypotheses.md)・[評価用データの収集手順](dgcl-gold-collection-protocol.md)・[前向き評価案](research/epistesys-prospective-evaluation-plan.md)は今後の評価方法を示す。 |
 | 由来・除外範囲 | [移行契約](migration-contract.md)、[採用一覧](adoption-manifest.md)、[初期コピーの検証](clone-verification.md)で、継承した実装と除外した情報を確認する。 |
 
@@ -63,7 +63,7 @@ Labyrinth-Codexを対象とした当時の集計・評価です。[評価報告]
 
 ## English
 
-For a first example, start with [conversation and coding assistance](coding-and-conversation-assistance.md#english). To run the tool, open the [execution guide](execution-guide.md#english). The current version is **Beta-7.1** (`7.1.0-beta.1`).
+For a first example, start with [conversation and coding assistance](coding-and-conversation-assistance.md#english). To run the tool, open the [execution guide](execution-guide.md#english). The current version is **Beta-7.2** (`7.2.0-beta.1`).
 
 ### Reader-oriented routes
 
@@ -74,14 +74,14 @@ For a first example, start with [conversation and coding assistance](coding-and-
 | How do I use it in Codex or read its results from another tool? | [Plugin integration](plugin-host-integration.md#english) · [Entry point selection](codex-default-routing.md#english) · [Wire format and compatibility](dgcl-wire-compatibility.md) |
 | How does a requirement become a validation plan? | [Architecture and terminology](system-architecture.md#english) · [Completion and receipt schema](../schemas/closure-and-receipt-contract.md) |
 | How do I calculate mapping loss and recomposition scores? | [EpiMapLoss](epimaploss-epirecompscore-formulas.md#map-en) · [EpiRecompScore F1/F2](epimaploss-epirecompscore-formulas.md#score-en) · [All 40 components and examples](epimaploss-epirecompscore-formulas.md#catalog-en) · [Measurement contract](tlcx-tl-screative-measurement-contract-v1-2026-10-29.md) |
-| What has been checked in this version? | [Beta-7.1 verification record](epistesys-7.1.0-beta.1-release-notes-2026-11-06.md#english) · [Known limitations](known-limitations.md#english) |
+| What has been checked in this version? | [Beta-7.2 verification record](epistesys-7.2.0-beta.1-release-notes-2026-12-16.md#english) · [Known limitations](known-limitations.md#english) |
 
 ### Document roles
 
 | Category | Reference and interpretation |
 | --- | --- |
 | Specification and execution conditions | Use the [architecture](system-architecture.md#english), [DGCL operating contract](dgcl-operating-profile-and-closure.md#english) and [wire compatibility](dgcl-wire-compatibility.md) for types, states and operation preconditions. |
-| Current verification record | The [Beta-7.1 record](epistesys-7.1.0-beta.1-release-notes-2026-11-06.md#english) identifies the revision, environment, results and unverified scope. Earlier versions are listed below as historical records. |
+| Current verification record | The [Beta-7.2 record](epistesys-7.2.0-beta.1-release-notes-2026-12-16.md#english) identifies the revision, environment, results and unverified scope. Earlier versions are listed below as historical records. |
 | Implementation plans and evaluation proposals | The [TLCX roadmap](epistesys-tlcx-contextual-multilogic-loss-creativity-roadmap-2026-10-28.md) sets dependencies and completion conditions. The [evaluation criteria](research-hypotheses.md), [reference-data collection protocol](dgcl-gold-collection-protocol.md) and [prospective plan](research/epistesys-prospective-evaluation-plan.md) describe future evaluation methods. |
 | Provenance and exclusions | Use the [migration contract](migration-contract.md), [adoption manifest](adoption-manifest.md) and [initial clone verification](clone-verification.md) to identify inherited implementation and excluded information. |
 

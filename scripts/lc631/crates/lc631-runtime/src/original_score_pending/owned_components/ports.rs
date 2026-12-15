@@ -36,7 +36,7 @@ pub enum ComponentOwnerRef<'a, 'v> {
     },
 }
 impl<'a> ComponentOwnerRef<'a, '_> {
-    pub(super) fn report_current(
+    pub(crate) fn report_current(
         self,
         pins: SelectionPins,
         resources: &ResourceReservationView<'_>,

@@ -83,7 +83,44 @@ fn tlcx22_actual_zero_tl_still_has_missing_original_leaves_and_no_selection() {
     assert!(original::select_current(&plan, &[], &view).is_err());
     let (_b2, _r2, res2) = run(Cancellation::default());
     assert!(receipt.current(&candidate, &res2.lease()).is_err());
-    cancel.cancel();
+    original::with_tuple_observation(&root, &candidate, &reduction, &view, |current| {
+        let expected = bounds(0, 1, 0, 1);
+        assert_eq!(current.temporal(), Some(&expected));
+        assert_eq!(current.spatial(), Some(&expected));
+        assert_eq!(current.translation_loss(), Some(&expected));
+        assert!(current
+            .missing_leaves(OriginalFormula::F1V1)
+            .contains(&M::DescriptionBits));
+    })
+    .unwrap();
+    assert!(
+        original::with_tuple_observation(&root, &other, &reduction, &view, |_| panic!(
+            "wrong candidate admitted"
+        ))
+        .is_err()
+    );
+    let other_root = tl::RootPlan::capture(a, spatial(false), &tp, &sp, &view).unwrap();
+    let foreign_candidate = tl::TupleCandidate::capture(&other_root, a, spatial(false)).unwrap();
+    assert!(original::with_tuple_observation(
+        &other_root,
+        &foreign_candidate,
+        &reduction,
+        &view,
+        |_| panic!("wrong baseline owner admitted"),
+    )
+    .is_err());
+    assert!(original::with_tuple_observation(
+        &root,
+        &candidate,
+        &reduction,
+        &res2.lease(),
+        |_| panic!("wrong reservation admitted")
+    )
+    .is_err());
+    assert!(
+        original::with_tuple_observation(&root, &candidate, &reduction, &view, |_| cancel.cancel())
+            .is_err()
+    );
     assert!(receipt.current(&candidate, &view).is_err());
     assert!(original::select_current(&plan, &[&receipt], &view).is_err());
 }
@@ -115,6 +152,14 @@ fn tlcx22_missing_actual_tl_is_not_zero_and_f2_remains_strictly_pending() {
     let receipt = original::capture_current(&plan, &candidate, &reduction, &view).unwrap();
     let observed = receipt.current(&candidate, &view).unwrap();
     assert!(observed.translation_loss().is_none());
+    original::with_tuple_observation(&root, &candidate, &reduction, &view, |current| {
+        assert!(
+            current.temporal().is_none()
+                && current.spatial().is_none()
+                && current.translation_loss().is_none()
+        );
+    })
+    .unwrap();
     assert_eq!(
         observed.translation_gaps(),
         [Some(tl::NoScalar::MissingOwner); 2]

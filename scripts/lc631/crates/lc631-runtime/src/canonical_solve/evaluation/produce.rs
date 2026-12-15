@@ -324,20 +324,22 @@ fn run<'view>(
         bridge::FacetMeasurementLedger::new(2, 48).map_err(EvaluationError::Facets)?;
     measured_ledger
         .admit(
-            bridge::MeasuredFacetBatch::from_loss(
+            bridge::MeasuredFacetBatch::from_canonical_target(
                 sound.historical(),
                 declared_facets,
                 &obligations,
+                target_revision,
             )
             .map_err(EvaluationError::Facets)?,
         )
         .map_err(EvaluationError::Facets)?;
     measured_ledger
         .admit(
-            bridge::MeasuredFacetBatch::from_loss(
+            bridge::MeasuredFacetBatch::from_canonical_target(
                 complete.historical(),
                 declared_facets,
                 &obligations,
+                target_revision,
             )
             .map_err(EvaluationError::Facets)?,
         )

@@ -41,7 +41,7 @@ Epistesysの検証計画では、コンパイル、実行時テスト、登録�
 
 プログラム解析の対象は **Rust・Python・Assembly** です。登録ツールでビルドとテストを実行する経路はRust/Cargo向けで、ファイル修復は許可された既存のRustファイルが対象です。[解析対象の言語定義](../scripts/lc631/crates/lc631-analysis/src/model.rs) · [検証・修復の範囲](known-limitations.md#日本語)
 
-C/C++はDeepGrammarの設計書で、コンパイラのフロントエンドとTree-sitterを使う候補に挙がっています。Beta-7.1ではC/C++専用の解析・ビルド・修復は未対応です。[設計書のバックエンド候補](v6.3.1-deepgrammar-parser-engine-research-and-design-2026-08-25.md#14-backend配置)
+C/C++はDeepGrammarの設計書で、コンパイラのフロントエンドとTree-sitterを使う候補に挙がっています。Beta-7.2ではC/C++専用の解析・ビルド・修復は未対応です。[設計書のバックエンド候補](v6.3.1-deepgrammar-parser-engine-research-and-design-2026-08-25.md#14-backend配置)
 
 ### 設計案を同じ条件で比べる
 
@@ -67,7 +67,7 @@ C/C++はDeepGrammarの設計書で、コンパイラのフロントエンドとT
 | 証拠の更新・修復 | [evidence lifecycle](../scripts/lc631/crates/lc631-analysis/src/evidence_lifecycle.rs)、[repair loop](../scripts/lc631/crates/lc631-analysis/src/repair_loop.rs) |
 | 有限モデルの比較 | [design measurement](../scripts/lc631/crates/lc631-runtime/src/design_measurement.rs)、[joint selection](../scripts/lc631/crates/lc631-runtime/src/joint_selection.rs) |
 
-現在の試験範囲は[Beta-7.1の記録](epistesys-7.1.0-beta.1-release-notes-2026-11-06.md#日本語)、未対応・未観測の範囲は[既知の制約](known-limitations.md#日本語)で確認できます。
+現在の試験範囲は[Beta-7.2の記録](epistesys-7.2.0-beta.1-release-notes-2026-12-16.md#日本語)、未対応・未観測の範囲は[既知の制約](known-limitations.md#日本語)で確認できます。
 
 ## English
 
@@ -108,7 +108,7 @@ For each requirement, the validation plan distinguishes compilation, runtime tes
 
 The program analysis module handles **Rust, Python and Assembly**. The registered build and test path targets Rust/Cargo. File repair applies to authorized, existing Rust files. [Analysis language definitions](../scripts/lc631/crates/lc631-analysis/src/model.rs) · [Validation and repair scope](known-limitations.md#english)
 
-The DeepGrammar design lists a compiler frontend and Tree-sitter as candidate backends for C/C++. Dedicated C/C++ analysis, build and repair are outside the Beta-7.1 implementation. [Backend candidates in the design](v6.3.1-deepgrammar-parser-engine-research-and-design-2026-08-25.md#14-backend-placement)
+The DeepGrammar design lists a compiler frontend and Tree-sitter as candidate backends for C/C++. Dedicated C/C++ analysis, build and repair are outside the Beta-7.2 implementation. [Backend candidates in the design](v6.3.1-deepgrammar-parser-engine-research-and-design-2026-08-25.md#14-backend-placement)
 
 ### Compare designs under shared conditions
 
@@ -134,4 +134,4 @@ Ordinary `lc631-dgcl-run` returns diagnostics and a validation plan. Running che
 | Evidence refresh and repair | [Evidence lifecycle](../scripts/lc631/crates/lc631-analysis/src/evidence_lifecycle.rs), [repair loop](../scripts/lc631/crates/lc631-analysis/src/repair_loop.rs) |
 | Finite-model comparison | [Design measurement](../scripts/lc631/crates/lc631-runtime/src/design_measurement.rs), [joint selection](../scripts/lc631/crates/lc631-runtime/src/joint_selection.rs) |
 
-See the [Beta-7.1 record](epistesys-7.1.0-beta.1-release-notes-2026-11-06.md#english) for current test scope, and [known limitations](known-limitations.md#english) for unsupported and unobserved areas.
+See the [Beta-7.2 record](epistesys-7.2.0-beta.1-release-notes-2026-12-16.md#english) for current test scope, and [known limitations](known-limitations.md#english) for unsupported and unobserved areas.

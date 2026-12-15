@@ -36,6 +36,10 @@ use lc631_runtime::{
         ResourceRequest,
     },
     scoped_solver::{ScopedLookupError, ScopedSolverStore},
+    solve_preparation::{
+        prepare as prepare_solve, PreparationBudget, PreparationRequest, ProvidedPreparation,
+        PREPARATION_RAM_FLOOR,
+    },
     solver_lowering::{
         prepare_abstract_condition_satisfiability, AbstractSatisfiabilityBudget,
         AbstractSatisfiabilityDecision, AbstractSatisfiabilityInterpretation,
@@ -66,9 +70,11 @@ const EXPECTED_SHA256: [u8; 32] = if cfg!(windows) {
     ]
 };
 
+const SOURCE: &str = "Please verify the result if ready.";
+
 fn task(scope_label: &str) -> (LogicalTask, ContextState) {
     let report = build_dgcl_pipeline(
-        "Please verify the result if ready.",
+        SOURCE,
         DgclBackendSet {
             english: None,
             japanese: None,
@@ -85,7 +91,7 @@ fn task(scope_label: &str) -> (LogicalTask, ContextState) {
             max_contexts: 16,
             max_premises: 4096,
             max_edits: 32,
-            max_statement_bytes: 262_144,
+            max_statement_bytes: lc631_runtime::solve_preparation::MAX_PREPARATION_SOURCE_BYTES,
         },
     )
     .unwrap();
@@ -195,6 +201,42 @@ fn tlcx10_native_z3_scoped_abstract_sat() {
 
     {
         let lease = reservation.lease();
+        // Observe the same ingress preparation used by the ordinary CLI without
+        // re-parsing between the resource-owned projection and solver store.
+        let ingress = prepare_solve(
+            PreparationRequest {
+                source: SOURCE,
+                source_revision: SourceRevision::of(SOURCE),
+                expected_lowered_context: Some(context_a.revision()),
+                provided: ProvidedPreparation {
+                    scope: context_a.scope(),
+                    authority_revision: AuthorityRevision(10),
+                    task: TaskKind::Reasoning,
+                    logic_profile: AnalysisLogicProfile::ClassicalPropositionalV1,
+                    context_limits: ContextLimits {
+                        max_contexts: 16,
+                        max_premises: 4096,
+                        max_edits: 32,
+                        max_statement_bytes:
+                            lc631_runtime::solve_preparation::MAX_PREPARATION_SOURCE_BYTES,
+                    },
+                    logical_budget: LogicalLoweringBudget::default(),
+                },
+            },
+            PreparationBudget::checked(PREPARATION_RAM_FLOOR).unwrap(),
+            &lease,
+        )
+        .unwrap();
+        let projected = ingress.project_current(&lease).unwrap();
+        let context_a = projected.context().original().state();
+        let projected_query = prepare(projected.logical());
+        assert_eq!(projected.context().source_store().text(), SOURCE);
+        assert_eq!(
+            projected_query.condition_reported_state(),
+            ConditionEvidenceState::Unknown
+        );
+        assert_eq!(projected_query.smt_payload(), prepared_a.smt_payload());
+        let prepared_a = projected_query;
         let observed_hash = hash_registered_executable(&lease, &executable)
             .expect("bounded executable hash observation failed");
         assert_eq!(
@@ -231,7 +273,7 @@ fn tlcx10_native_z3_scoped_abstract_sat() {
         let receipt = store
             .execute(
                 &prepared_a,
-                &context_a,
+                context_a,
                 Some(context_a.scope()),
                 &registry,
                 &budget,
@@ -263,7 +305,7 @@ fn tlcx10_native_z3_scoped_abstract_sat() {
         let stored = store
             .lookup(
                 &prepared_a,
-                &context_a,
+                context_a,
                 Some(context_a.scope()),
                 report.invocation_digest(),
             )

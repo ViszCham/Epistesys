@@ -15,6 +15,9 @@ use lc631_solvers::{
 };
 use lc631_substrate::source::SourceSpan;
 
+mod finite_asp;
+pub use finite_asp::{ConditionAspError, ConditionAspOutcome};
+
 /// The interpretation for an abstract satisfiability query must be selected
 /// explicitly. `FreeBooleanAtoms` gives each parsed condition atom an
 /// unconstrained Boolean variable; it never assigns a truth value to the
@@ -254,6 +257,7 @@ pub struct PreparedAbstractSatisfiabilityQuery<'task> {
     selected_condition_residuals: Vec<AbstractConditionResidualBinding>,
     unvalidated_task_residuals: Vec<UnvalidatedTaskResidualBinding>,
     query: PreparedSmtStatusQuery,
+    typed: SmtStatusQuery,
 }
 
 impl<'task> PreparedAbstractSatisfiabilityQuery<'task> {
@@ -305,9 +309,52 @@ impl<'task> PreparedAbstractSatisfiabilityQuery<'task> {
         self.query.payload()
     }
 
+    /// Same-owner finite Boolean AST, for the opt-in abstract-equivalence profile.
+    pub(crate) const fn typed_condition(&self) -> &SmtStatusQuery {
+        &self.typed
+    }
+
     /// Private same-object handoff used only by the runtime's scoped owner.
     pub(crate) fn scoped_solver_query(&self) -> Result<SolverQuery<'_>, QueryEmitError> {
         self.query.solver_query()
+    }
+
+    /// Run a single, explicitly registered SAT-model request for this exact
+    /// typed assertion. No status-only fallback, proof, or source verification.
+    #[allow(clippy::too_many_arguments, clippy::result_large_err)]
+    pub fn recheck_native_sat_model<'query, 'view>(
+        &'query self,
+        context: &lc631_core::context::ContextState,
+        registry: &lc631_solvers::registry::SolverRegistry,
+        budget: &lc631_solvers::runner::ExecutionBudget,
+        reservation: &'view lc631_substrate::resource::ResourceReservationView<'_>,
+        cwd: &std::path::Path,
+    ) -> Result<
+        lc631_solvers::smt::native_model::NativeCheckedModel<'query, 'view>,
+        AbstractNativeModelError<'view>,
+    > {
+        use lc631_solvers::{
+            protocol::sexpr::SExprLimits, smt::native_model::execute_native_model,
+            supervisor_adapter::OwnedPayloadStore,
+        };
+        if context.revision() != self.binding.context_revision() {
+            return Err(AbstractNativeModelError::ContextMismatch);
+        }
+        let limits =
+            SExprLimits::checked(4096, 512, 32).map_err(AbstractNativeModelError::ParserLimits)?;
+        let mut store = OwnedPayloadStore::with_resources(1, reservation)
+            .map_err(AbstractNativeModelError::Store)?;
+        execute_native_model(
+            registry,
+            &self.typed,
+            context.revision(),
+            budget,
+            reservation,
+            cwd,
+            &mut store,
+            limits,
+        )
+        .map_err(AbstractNativeModelError::Native)
     }
 
     pub const fn claim_boundary(&self) -> &'static str {
@@ -315,6 +362,36 @@ impl<'task> PreparedAbstractSatisfiabilityQuery<'task> {
     }
 }
 
+#[allow(clippy::large_enum_variant)]
+pub enum AbstractNativeModelError<'view> {
+    ContextMismatch,
+    ParserLimits(lc631_solvers::protocol::sexpr::SExprError),
+    Store(lc631_solvers::supervisor_adapter::OwnedPayloadStoreInitError),
+    Native(lc631_solvers::smt::native_model::NativeModelError<'view>),
+}
+
+impl AbstractNativeModelError<'_> {
+    /// Report actual observed processes without exposing model bytes on errors.
+    pub fn report(&self) -> Option<lc631_solvers::runner::SolverExecutionReport> {
+        use lc631_solvers::{
+            smt::native_model::NativeModelError, supervisor_adapter::OwnedPayloadError,
+        };
+        match self {
+            Self::Native(NativeModelError::Rejected { observation, .. }) => {
+                Some(observation.report())
+            }
+            Self::Native(NativeModelError::Execution(
+                OwnedPayloadError::Report(report)
+                | OwnedPayloadError::StoreAfterExecution { report, .. },
+            )) => Some(*report),
+            _ => None,
+        }
+    }
+}
+
+// Keep the bounded typed query inline to avoid introducing an infallible box
+// allocation at the successful preparation boundary.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AbstractSatisfiabilityDecision<'task> {
     Prepared(PreparedAbstractSatisfiabilityQuery<'task>),
@@ -690,6 +767,7 @@ pub fn prepare_abstract_condition_satisfiability<'task>(
         selected_condition_residuals,
         unvalidated_task_residuals,
         query,
+        typed,
     })
 }
 

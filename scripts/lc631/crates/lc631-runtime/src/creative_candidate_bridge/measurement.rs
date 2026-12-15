@@ -190,7 +190,7 @@ impl ValidatedFormalCandidate<'_, '_> {
         Ok(result)
     }
 
-    fn check_measurement_input(
+    pub(super) fn check_measurement_input(
         &self,
         bridge: &CreativeCandidateBridge<'_, '_>,
         input: MeasurementInput<'_>,

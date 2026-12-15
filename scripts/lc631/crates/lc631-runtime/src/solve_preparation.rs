@@ -123,6 +123,27 @@ impl PreparedSolve<'_> {
         &self,
         resources: &ResourceReservationView<'_>,
     ) -> Result<PreparedProjection<'_>, PreparationError> {
+        let projection = PreparedProjection {
+            context: &self.context,
+            logical: &self.logical,
+            state: self.state,
+            claim: &self.claim,
+        };
+        projection.check_current(resources)?;
+        Ok(projection)
+    }
+}
+pub struct PreparedProjection<'a> {
+    context: &'a LoweredContext,
+    logical: &'a LogicalTask,
+    state: PreparationState,
+    claim: &'a ResourceClaim<'a>,
+}
+impl PreparedProjection<'_> {
+    pub(crate) fn check_current(
+        &self,
+        resources: &ResourceReservationView<'_>,
+    ) -> Result<(), PreparationError> {
         resources.check().map_err(PreparationError::Resource)?;
         self.claim.check().map_err(PreparationError::Resource)?;
         if !self.claim.same_reservation(resources) {
@@ -131,20 +152,8 @@ impl PreparedSolve<'_> {
         if resources.source_revision() != self.logical.context_revision().source().digest() {
             return Err(PreparationError::SourceMismatch);
         }
-        check_artifact_binding(&self.context, &self.logical)?;
-        Ok(PreparedProjection {
-            context: &self.context,
-            logical: &self.logical,
-            state: self.state,
-        })
+        check_artifact_binding(self.context, self.logical)
     }
-}
-pub struct PreparedProjection<'a> {
-    context: &'a LoweredContext,
-    logical: &'a LogicalTask,
-    state: PreparationState,
-}
-impl PreparedProjection<'_> {
     pub const fn context(&self) -> &LoweredContext {
         self.context
     }

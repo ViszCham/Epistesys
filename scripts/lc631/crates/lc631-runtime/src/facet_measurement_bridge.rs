@@ -59,6 +59,26 @@ impl<'a> MeasuredFacetBatch<'a> {
         declared: DeclaredFacetScope,
         obligations: &[ProbeObligation<'_>],
     ) -> Result<Self, IngressError> {
+        Self::from_loss_with_target(measured, declared, obligations, None)
+    }
+
+    /// Bind canonical facets to the emitted target artifact, not to the
+    /// original source attribution retained by the formal candidate.
+    pub(crate) fn from_canonical_target(
+        measured: &'a m::MeasuredFormalLoss<'a>,
+        declared: DeclaredFacetScope,
+        obligations: &[ProbeObligation<'_>],
+        target: lc631_core::context::SourceRevision,
+    ) -> Result<Self, IngressError> {
+        Self::from_loss_with_target(measured, declared, obligations, Some(target))
+    }
+
+    fn from_loss_with_target(
+        measured: &'a m::MeasuredFormalLoss<'a>,
+        declared: DeclaredFacetScope,
+        obligations: &[ProbeObligation<'_>],
+        emitted_target: Option<lc631_core::context::SourceRevision>,
+    ) -> Result<Self, IngressError> {
         if obligations.len() != measured.probes().len() || obligations.is_empty() {
             return Err(IngressError::ObligationMismatch);
         }
@@ -73,10 +93,22 @@ impl<'a> MeasuredFacetBatch<'a> {
                 &declared.policy.0,
             ],
         ));
+        let target = revision(
+            emitted_target
+                .unwrap_or(measured.candidate().revision())
+                .digest(),
+        );
+        let id = match emitted_target {
+            Some(_) => l::TransformId(digest(
+                b"epistesys.facet-ingress.canonical-target.v1\0",
+                &[&id.0, &target.0],
+            )),
+            None => id,
+        };
         let binding = l::TransformBinding {
             id,
             source: revision(scope.source.digest()),
-            target: revision(measured.candidate().revision().digest()),
+            target,
             source_context: revision(scope.context.interpretation_digest()),
             target_context: revision(measured.candidate().context().interpretation_digest()),
             direction: l::Direction::Forward,
