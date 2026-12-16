@@ -35,6 +35,22 @@ impl CommandIo {
         )
     }
 
+    pub(crate) fn with_product_score_view(
+        &self,
+        source: &str,
+        operation: impl FnOnce(&ResourceReservationView<'_>) -> Result<Vec<u8>, String>,
+    ) -> Result<Vec<u8>, String> {
+        self.with_observation_view(
+            source,
+            super::PRODUCT_SCORE_RAM,
+            // Include CR-EXPLAIN and native prediction freeze/gain output claims.
+            // The serialized summary still has its separate existing size cap.
+            21 * 1024 * 1024 + 3 * 64 * 1024,
+            "product_score_summary_limit",
+            operation,
+        )
+    }
+
     fn with_observation_view(
         &self,
         source: &str,

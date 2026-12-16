@@ -1,4 +1,5 @@
 //! Resource-owned, target-only finite structural reconstruction; no NL oracle.
+pub mod condition_diagnostic;
 mod consumer;
 mod decoder;
 mod features;

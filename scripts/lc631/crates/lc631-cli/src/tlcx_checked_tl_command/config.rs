@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Config {
+pub(crate) struct Config {
     pub schema_version: String,
     pub clock_label: String,
     pub frame_label: String,
@@ -20,52 +20,52 @@ pub(super) struct Config {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Tuple {
+pub(crate) struct Tuple {
     pub temporal: Trace,
     pub spatial: Objects,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Trace {
+pub(crate) struct Trace {
     pub times_ns: [i64; 4],
     pub values: [DeclaredTruth; 4],
 }
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum DeclaredTruth {
+pub(crate) enum DeclaredTruth {
     False,
     Unknown,
     True,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Objects {
+pub(crate) struct Objects {
     pub left: Option<Rect>,
     pub right: Option<Rect>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Rect {
+pub(crate) struct Rect {
     pub min: [i64; 2],
     pub max: [i64; 2],
 }
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum Unit {
+pub(crate) enum Unit {
     Pixel,
     Millimeter,
 }
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum SpatialProbe {
+pub(crate) enum SpatialProbe {
     StrictLeft,
     ContinuousDistance,
 }
 
-pub(super) fn digest(text: &str) -> Digest32 {
+pub(crate) fn digest(text: &str) -> Digest32 {
     SourceRevision::of(text).digest()
 }
-pub(super) fn scope(raw: &str) -> ContextScope {
+pub(crate) fn scope(raw: &str) -> ContextScope {
     // Exact config includes declarations AND targets. This is a one-tuple check,
     // not a claim that differing raw configs share a comparison world.
     let source = SourceRevision::of(raw);

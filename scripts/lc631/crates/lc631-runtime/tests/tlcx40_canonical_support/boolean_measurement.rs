@@ -155,6 +155,20 @@ fn tlcx40_boolean_native_unique_and_top_have_independent_exact_expectations() {
             measured.target_query().unwrap().boolean_symbols(),
             problem.query().boolean_symbols()
         );
+        let source_revision = SourceRevision::of(text);
+        let target_revision = measured.target_revision().unwrap();
+        assert_ne!(source_revision, target_revision);
+        assert_eq!(ledger.transforms().len(), 2);
+        for transform in ledger.transforms() {
+            assert_eq!(&transform.source.0, source_revision.digest().as_bytes());
+            assert_eq!(&transform.target.0, target_revision.digest().as_bytes());
+        }
+        for entry in ledger.entries() {
+            if let Facet::Defect(defect) = entry.facet {
+                assert_eq!(&defect.key.source.0, source_revision.digest().as_bytes());
+                assert_eq!(&defect.key.target.0, target_revision.digest().as_bytes());
+            }
+        }
         assert_eq!(measured.source_context(), f.context.state().revision());
         assert_eq!(output.selection_summary().unwrap().recommendation, None);
         let rendered = output.historical_text();

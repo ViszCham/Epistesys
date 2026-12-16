@@ -80,6 +80,10 @@ jobs:
         run: cargo +1.98.0 check --workspace --locked
       - name: Strict clippy
         run: cargo +1.98.0 clippy --workspace --all-targets --locked -- -D warnings
+      - name: Distribution and release gate controls
+        # Reports, local inventories and fixture manifests never promote a release.
+        # This focused gate does not replace real candidate packaging and host observation.
+        run: cargo +1.98.0 test --locked --no-default-features -p lc631-compat --test tlcx36_distribution --test tlcx42_release_gate --test tlcx95_current_package_gate
       - name: Portable tests
         run: cargo +1.98.0 test --workspace --no-default-features --locked --no-fail-fast
       - name: Default feature tests

@@ -52,15 +52,27 @@ pub struct Fixture {
 }
 impl Fixture {
     pub fn new(second_start: i64, empty: bool) -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "epistesys-tlcx30-media-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        std::fs::create_dir(&root).unwrap();
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let parent = std::env::temp_dir();
+        let root = (0..64)
+            .find_map(|_| {
+                let sequence = NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed);
+                let candidate = parent.join(format!(
+                    "epistesys-tlcx30-media-{}-{timestamp}-{sequence}",
+                    std::process::id(),
+                ));
+                match std::fs::create_dir(&candidate) {
+                    Ok(()) => Some(candidate),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => None,
+                    Err(error) => panic!("isolated media fixture creation failed: {error}"),
+                }
+            })
+            .expect("isolated media fixture names exhausted");
         let source = root.join("source.bin");
         std::fs::write(&source, b"source").unwrap();
         let models = root.join("models");

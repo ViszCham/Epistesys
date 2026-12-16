@@ -223,10 +223,11 @@ pub enum FormulaLoweringDecision<'task> {
 mod abstract_sat;
 pub use abstract_sat::{
     prepare_abstract_condition_satisfiability, AbstractConditionAtomBinding,
-    AbstractConditionGuardBinding, AbstractConditionResidualBinding, AbstractSatisfiabilityBudget,
-    AbstractSatisfiabilityDecision, AbstractSatisfiabilityHold, AbstractSatisfiabilityHoldReason,
-    AbstractSatisfiabilityInterpretation, PreparedAbstractSatisfiabilityQuery,
-    UnvalidatedTaskResidualBinding, MAX_ABSTRACT_SCOPE_WORK,
+    AbstractConditionGuardBinding, AbstractConditionResidualBinding, AbstractNativeModelError,
+    AbstractSatisfiabilityBudget, AbstractSatisfiabilityDecision, AbstractSatisfiabilityHold,
+    AbstractSatisfiabilityHoldReason, AbstractSatisfiabilityInterpretation, ConditionAspError,
+    ConditionAspOutcome, PreparedAbstractSatisfiabilityQuery, UnvalidatedTaskResidualBinding,
+    MAX_ABSTRACT_SCOPE_WORK,
 };
 
 /// Lower one selected formula only when its public identity, evidence states,

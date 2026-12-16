@@ -71,3 +71,13 @@ fn tlcx22_cf_n17_foreign_reservation_and_real_ram_admission_cut() {
 fn tlcx22_cf_n05_n22_n23_n26_actual_adapter_cost_inverse_and_profile() {
     support::profile_and_inverse();
 }
+
+#[test]
+fn tlcx22_original_product_formula_current() {
+    support::original_product_connection(false);
+}
+
+#[test]
+fn tlcx22_original_product_rejects_unbound_peer_labels() {
+    support::original_product_connection(true);
+}

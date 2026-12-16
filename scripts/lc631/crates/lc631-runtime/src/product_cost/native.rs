@@ -146,6 +146,61 @@ impl CurrentCostObservation<'_> {
         self.rows
     }
 }
+/// Build the bounded registered package from the same current baseline owners
+/// used for K0. This cannot incorporate the target or caller-supplied cost.
+pub fn prepare_copy_pack_current(
+    input: &NativeProductInput<'_, '_>,
+    view: &ResourceReservationView<'_>,
+) -> Result<OwnedInlinePackage, CostError> {
+    let limits = CostLimits::default();
+    let mut workspace = execution::reserve(view, limits)?;
+    workspace.admit_native_host(8 * 1024 * 1024)?;
+    let actual = ports::baseline(
+        input.plan,
+        input.baseline,
+        BaselinePorts::from_input(input),
+        view,
+    )?;
+    let mut paid = actual.declarations;
+    let Term::Apply(_, ref mut declarations) = paid else {
+        return Err(CostError::InvalidProgram);
+    };
+    // Keys are server-produced declaration kind and semantic path, never
+    // raw native IDs or their ordering. Verify the shape before sorting.
+    for entry in declarations.iter() {
+        declaration_key(entry)?;
+    }
+    declarations.sort_unstable_by(|l, r| declaration_key(l).ok().cmp(&declaration_key(r).ok()));
+    for pair in declarations.windows(2) {
+        if declaration_key(&pair[0])? == declaration_key(&pair[1])? {
+            return Err(CostError::CorrespondenceMismatch);
+        }
+    }
+    let dictionary = term::encode(
+        &app(
+            "dictionary-v1",
+            vec![
+                paid,
+                app("constants-v1", vec![]),
+                app("helper-data-v1", vec![]),
+                app("residuals-v1", vec![]),
+            ],
+        ),
+        limits,
+    )?;
+    view.check()?;
+    let package = stage_b_copy_pack_package_v1(&dictionary)?;
+    view.check()?;
+    Ok(package)
+}
+
+fn declaration_key(entry: &Term) -> Result<(&str, &str), CostError> {
+    let [kind, path, _] = term::children(entry, "declaration-v1")? else {
+        return Err(CostError::InvalidProgram);
+    };
+    Ok((term::symbol(kind)?, term::symbol(path)?))
+}
+
 pub fn capture_baseline_current<'a, 'v>(
     profile: &'a DeclaredCostProfile<'v>,
     input: &'a NativeProductInput<'a, 'v>,

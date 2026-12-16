@@ -8,6 +8,7 @@ pub mod io;
 mod tlcx_checked_tl_command;
 pub mod tlcx_commands;
 mod tlcx_path_command;
+mod tlcx_product_score;
 
 mod dgcl_journal;
 mod dgcl_package;
@@ -87,11 +88,30 @@ pub fn main_entry() {
     report_failure(CliFailure::not_attempted("cli_resource_owner_required"));
 }
 
+// Keep the same strict argument classifier for resource admission and dispatch.
+fn product_score_route(command: &str, args: &[String]) -> bool {
+    let expected: &[&str] = match command {
+        "epistesys-product-score" => &["--config-stdin"],
+        "lc631-dgcl-run" => &["--finite-product-score", "--config-stdin"],
+        _ => return false,
+    };
+    args.iter().map(String::as_str).eq(expected.iter().copied())
+}
+
 pub fn main_entry_with_resources(owner: &lc631_runtime::resource::ResourceBroker) {
     if coding_commands::dispatch_default(owner) {
         return;
     }
-    let result = io::CommandIo::begin(owner)
+    // Only the explicit finite-product command admits a larger scoped loan.
+    let mut ingress = env::args().skip(1);
+    let command = ingress.next().unwrap_or_default();
+    let remaining: Vec<_> = ingress.collect();
+    let accounting = if product_score_route(&command, &remaining) {
+        io::CommandIo::begin_product_score(owner)
+    } else {
+        io::CommandIo::begin(owner)
+    };
+    let result = accounting
         .map_err(CliFailure::not_attempted)
         .and_then(|resources| {
             let result = run(&resources);
@@ -161,11 +181,23 @@ fn run(resources: &io::CommandIo) -> Result<(), CliFailure> {
         }
         return tlcx_path_command::run(resources);
     }
+    if product_score_route(&command, &args) {
+        return tlcx_product_score::run(resources);
+    }
+    if command == "epistesys-product-score"
+        || (command == "lc631-dgcl-run" && args.iter().any(|a| a == "--finite-product-score"))
+    {
+        return Err(CliFailure::not_attempted(
+            "product_score_expected_config_stdin",
+        ));
+    }
     if command == "epistesys-tl-check" {
-        if args.len() != 1 || args[0] != "--config-stdin" {
-            return Err(CliFailure::not_attempted("tl_expected_config_stdin"));
-        }
-        return tlcx_checked_tl_command::run(resources);
+        let observe_creativity = match args.as_slice() {
+            [input] if input == "--config-stdin" => false,
+            [input, mode] if input == "--config-stdin" && mode == "--observe-creativity" => true,
+            _ => return Err(CliFailure::not_attempted("tl_expected_config_stdin")),
+        };
+        return tlcx_checked_tl_command::run(resources, observe_creativity);
     }
     if tlcx_commands::is_canonical_command(&command) {
         args.insert(0, command);

@@ -233,3 +233,235 @@ pub fn owner_cuts() {
 pub use declarations::dictionary_cuts;
 pub use lifecycle::{cancellation, expiry, foreign_and_budget, profile_and_inverse};
 pub use metadata::metadata_cuts;
+
+pub fn original_product_connection(unbound: bool) {
+    use lc631_analysis::creativity_measurement::{
+        formula::{
+            CoefficientSet, FormulaBinding, FormulaProfile, OriginalFormula, ScaleParameters,
+        },
+        ComponentMetric as M, Rational,
+    };
+    use lc631_runtime::product_cost::{
+        capture_original_product_profile_current, evaluate_original_product_current,
+        measure_original_product_pair_current, original_product_compression_definition,
+        original_product_description_definition, original_product_exact_preservation_definition,
+        OriginalProductError, OriginalProductObservers, OriginalProductState,
+    };
+    native::with_fixture(
+        Options {
+            use_unbound_score_identity: unbound,
+            ..Options::default()
+        },
+        |f| {
+            let dictionary = expected::dictionary(expected::declarations(f.cases));
+            let package =
+                lc631_runtime::product_cost::prepare_copy_pack_current(&f.input, f.view).unwrap();
+            let same_baseline =
+                lc631_runtime::product_cost::prepare_copy_pack_current(&f.second, f.view).unwrap();
+            assert_eq!(package.as_inline().dictionary, dictionary);
+            assert_eq!(
+                package.as_inline().dictionary,
+                same_baseline.as_inline().dictionary
+            );
+            assert_eq!(
+                package.as_inline().adapter,
+                same_baseline.as_inline().adapter
+            );
+            let encoding = declare_cost_profile(
+                ProfileSpec::copy_pack_tree_v1(package.as_inline().runtime),
+                f.view,
+            )
+            .unwrap();
+            let baseline =
+                capture_baseline_current(&encoding, &f.input, package.as_inline(), f.view).unwrap();
+            let changed =
+                measure_candidate_current(&baseline, &f.input, package.as_inline(), f.view)
+                    .unwrap();
+            let preserved =
+                measure_candidate_current(&baseline, &f.second, package.as_inline(), f.view)
+                    .unwrap();
+            let risk = f.input.owners.baseline_risk.historical_report();
+            let binding = FormulaBinding {
+                comparison_scope: risk.binding.scope,
+                baseline_revision: risk.binding.baseline,
+                baseline_candidate: risk.binding.candidate,
+                encoding_revision: encoding.digest(),
+                tl_reduction_policy: f.input.owners.tl_root.digest(),
+            };
+            let definitions = [
+                (
+                    M::DescriptionBits,
+                    original_product_description_definition(encoding.digest()),
+                ),
+                (
+                    M::Compression,
+                    original_product_compression_definition(encoding.digest()),
+                ),
+                (M::CounterexampleRisk, risk.definition),
+            ];
+            let make_profile = |binding, bits| {
+                let one = || Rational::from_integer(1.into());
+                FormulaProfile::checked(
+                    binding,
+                    CoefficientSet {
+                        f1: std::array::from_fn(|_| one()),
+                        f2: std::array::from_fn(|_| one()),
+                        structural: std::array::from_fn(|_| one()),
+                        reorganization: std::array::from_fn(|_| one()),
+                        utility: std::array::from_fn(|_| one()),
+                    },
+                    ScaleParameters {
+                        baseline_bits: Rational::from_integer(bits),
+                        sigma_bits: one(),
+                        match_scale_bits: one(),
+                    },
+                    &definitions,
+                    32,
+                )
+                .unwrap()
+            };
+            let profile = make_profile(binding, baseline.historical_report().bits().into());
+            let observers = OriginalProductObservers::default();
+            if unbound {
+                for formula in [OriginalFormula::F1V1, OriginalFormula::F2V1] {
+                    assert!(matches!(
+                        evaluate_original_product_current(
+                            &baseline, &preserved, &f.second, &profile, formula, &observers, f.view
+                        ),
+                        Err(OriginalProductError::SubjectMismatch)
+                    ));
+                }
+                return;
+            }
+            for formula in [OriginalFormula::F1V1, OriginalFormula::F2V1] {
+                assert!(matches!(
+                    evaluate_original_product_current(
+                        &baseline, &changed, &f.input, &profile, formula, &observers, f.view
+                    )
+                    .unwrap(),
+                    OriginalProductState::PreservationBlocked(_)
+                ));
+                let OriginalProductState::MissingMetrics(metrics) =
+                    evaluate_original_product_current(
+                        &baseline, &preserved, &f.second, &profile, formula, &observers, f.view,
+                    )
+                    .unwrap()
+                else {
+                    panic!("same finite tuple should keep only unobserved formula leaves pending")
+                };
+                assert!(!metrics.contains(&M::DescriptionBits));
+                assert!(!metrics.contains(&M::CounterexampleRisk));
+                assert_eq!(
+                    metrics.len(),
+                    if formula == OriginalFormula::F1V1 {
+                        4
+                    } else {
+                        16
+                    }
+                );
+            }
+            let one = || Rational::from_integer(1.into());
+            let captured = capture_original_product_profile_current(
+                &baseline,
+                CoefficientSet {
+                    f1: std::array::from_fn(|_| one()),
+                    f2: std::array::from_fn(|_| one()),
+                    structural: std::array::from_fn(|_| one()),
+                    reorganization: std::array::from_fn(|_| one()),
+                    utility: std::array::from_fn(|_| one()),
+                },
+                one(),
+                one(),
+                &definitions,
+                32,
+                f.view,
+            )
+            .unwrap();
+            assert_eq!(captured.digest(), profile.digest());
+            let pair = measure_original_product_pair_current(
+                &baseline,
+                &f.second,
+                package.as_inline(),
+                &captured,
+                &observers,
+                None,
+                f.view,
+            )
+            .unwrap();
+            assert!(matches!(pair.f1, OriginalProductState::MissingMetrics(ref m) if m.len() == 4));
+            assert!(
+                matches!(pair.f2, OriginalProductState::MissingMetrics(ref m) if m.len() == 16)
+            );
+            let mut exact_definitions = definitions.to_vec();
+            exact_definitions.push((
+                M::Preserve,
+                original_product_exact_preservation_definition(encoding.digest()),
+            ));
+            let exact = capture_original_product_profile_current(
+                &baseline,
+                CoefficientSet {
+                    f1: std::array::from_fn(|_| one()),
+                    f2: std::array::from_fn(|_| one()),
+                    structural: std::array::from_fn(|_| one()),
+                    reorganization: std::array::from_fn(|_| one()),
+                    utility: std::array::from_fn(|_| one()),
+                },
+                one(),
+                one(),
+                &exact_definitions,
+                32,
+                f.view,
+            )
+            .unwrap();
+            let outcome = evaluate_original_product_current(
+                &baseline,
+                &preserved,
+                &f.second,
+                &exact,
+                OriginalFormula::F2V1,
+                &observers,
+                f.view,
+            )
+            .unwrap();
+            assert!(
+                matches!(outcome, OriginalProductState::MissingMetrics(ref m) if m.len() == 15 && !m.contains(&M::Preserve))
+            );
+            let wrong = make_profile(binding, (baseline.historical_report().bits() + 1).into());
+            assert!(matches!(
+                evaluate_original_product_current(
+                    &baseline,
+                    &preserved,
+                    &f.second,
+                    &wrong,
+                    OriginalFormula::F1V1,
+                    &observers,
+                    f.view
+                ),
+                Err(OriginalProductError::ProfileMismatch)
+            ));
+            assert!(matches!(
+                evaluate_original_product_current(
+                    &baseline,
+                    &preserved,
+                    &f.input,
+                    &profile,
+                    OriginalFormula::F2V1,
+                    &observers,
+                    f.view
+                ),
+                Err(OriginalProductError::Cost(CostError::ForeignOwner))
+            ));
+            f.cancellation.cancel();
+            assert!(evaluate_original_product_current(
+                &baseline,
+                &preserved,
+                &f.second,
+                &profile,
+                OriginalFormula::F2V1,
+                &observers,
+                f.view
+            )
+            .is_err());
+        },
+    );
+}

@@ -4,7 +4,7 @@
 //! No caller report, scalar, component mask or gate can be injected.
 #![forbid(unsafe_code)]
 pub mod owned_components;
-use crate::checked_tl_reduction as tl;
+use crate::{checked_tl_reduction as tl, joint_selection::AxisValue};
 use lc631_analysis::creativity_measurement::{
     formula::{FormulaProfile, OriginalFormula},
     ComponentMetric as M, RationalInterval,
@@ -59,6 +59,73 @@ pub enum Error {
     ProfileMismatch,
     CandidateMismatch,
     InvalidCandidates,
+}
+
+/// Exact observations from one live Given tuple, without an original formula profile.
+/// Partial intervals and missing axes stay outside this observation.
+pub struct TupleObservation<'a> {
+    temporal: Option<&'a RationalInterval>,
+    spatial: Option<&'a RationalInterval>,
+    translation_loss: Option<&'a RationalInterval>,
+}
+
+impl TupleObservation<'_> {
+    pub fn temporal(&self) -> Option<&RationalInterval> {
+        self.temporal
+    }
+
+    pub fn spatial(&self) -> Option<&RationalInterval> {
+        self.spatial
+    }
+
+    pub fn translation_loss(&self) -> Option<&RationalInterval> {
+        self.translation_loss
+    }
+
+    pub fn missing_leaves(&self, formula: OriginalFormula) -> &'static [M] {
+        required_metrics(formula)
+    }
+}
+
+/// Observe actual reductions without manufacturing formula coefficients.
+/// The reducer checks the exact root, candidate, probes and reservation before
+/// and after the callback. Given evidence stays local to that tuple.
+pub fn with_tuple_observation<'a, 'r, 'i, 'p, 'v, R>(
+    root: &'r tl::RootPlan<'i, 'p, 'v>,
+    candidate: &'a tl::TupleCandidate<'r, 'i, 'p, 'v>,
+    reduction: &'a tl::OwnedReduction<'a, 'r, 'i, 'p, 'v>,
+    view: &ResourceReservationView<'_>,
+    consume: impl for<'current> FnOnce(TupleObservation<'current>) -> R,
+) -> Result<R, Error> {
+    fn exact(axis: AxisValue<'_>) -> Option<&RationalInterval> {
+        match axis {
+            AxisValue::Exact(value) => Some(value),
+            _ => None,
+        }
+    }
+    reduction
+        .inspect_product_tuple_current(root, candidate, view, |tuple| {
+            let temporal = match tuple.temporal_owner {
+                Some(owner) => exact(owner.axis_current(view).map_err(tl::Error::Producer)?),
+                None => None,
+            };
+            let spatial = match tuple.spatial_owner {
+                Some(owner) => exact(owner.axis_current(view).map_err(tl::Error::Producer)?),
+                None => None,
+            };
+            let translation_loss = if temporal.is_some() && spatial.is_some() {
+                tuple.report.total().filter(|loss| loss.is_exact())
+            } else {
+                None
+            };
+            Ok(consume(TupleObservation {
+                temporal,
+                spatial,
+                translation_loss,
+            }))
+        })
+        .map_err(Error::Translation)?
+        .map_err(Error::Translation)
 }
 
 /// A fixed declared preference captured without reading a target candidate.

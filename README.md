@@ -79,7 +79,7 @@ L=\operatorname{EpiMapLoss}(z)
 
 ### 現在の位置付け
 
-Beta-7.1の[検証記録](docs/epistesys-7.1.0-beta.1-release-notes-2026-11-06.md)には、WindowsとLinuxで確認した範囲、使用した機能設定、修復した失敗が記されています。実ホストでの受領確認は `PendingHostObservation`、独立した評価用データは `PendingNoCorpus` です。開発上の失敗をどれだけ減らせるかは未評価です。[既知の制約](docs/known-limitations.md) · [alpha.3保守ブランチ](https://github.com/ViszCham/Epistesys/tree/main-alpha.3)
+[Beta-7.2の検証記録](docs/epistesys-7.2.0-beta.1-release-notes-2026-12-16.md)で、有限F1/F2と検証範囲を確認できます。実ホストでの受領確認・独立評価・一般用途での有効性は別途確認が必要です。
 
 ### 前身システムの探索的評価：GB-CC75
 
@@ -99,7 +99,7 @@ Beta-7.1の[検証記録](docs/epistesys-7.1.0-beta.1-release-notes-2026-11-06.m
 
 Epistesys connects constraints clarified in AI conversations to implementation, validation and repair. It helps you trace the original conditions, corresponding code, and what was checked against which revision. In a discussion, it separates constraints to preserve from open questions.
 
-**Beta-7.1** (`7.1.0-beta.1`) · [Examples](docs/coding-and-conversation-assistance.md#english) · [Run Epistesys](docs/execution-guide.md#english) · [Documentation index](docs/README.md#english)
+**Beta-7.2** (`7.2.0-beta.1`) · [Examples](docs/coding-and-conversation-assistance.md#english) · [Run Epistesys](docs/execution-guide.md#english) · [Documentation index](docs/README.md#english)
 
 <a id="coding-assistance-en"></a>
 <a id="conversation-assistance-en"></a>
@@ -172,7 +172,7 @@ See the [glossary](docs/system-architecture.md#terminology-en) for detailed defi
 
 ### Current status
 
-The [Beta-7.1 verification record](docs/epistesys-7.1.0-beta.1-release-notes-2026-11-06.md) lists the Windows and Linux checks, feature configurations and observed failures that were repaired. Real-host receipt remains `PendingHostObservation`. The independent evaluation corpus remains `PendingNoCorpus`. The effect on failures in everyday development has yet to be measured. [Known limitations](docs/known-limitations.md) · [alpha.3 maintenance branch](https://github.com/ViszCham/Epistesys/tree/main-alpha.3)
+See the [Beta-7.2 verification record](docs/epistesys-7.2.0-beta.1-release-notes-2026-12-16.md) for finite F1/F2 and verification scope. Real host receipts, independent assessment, and practical effectiveness require separate evidence.
 
 ### Exploratory predecessor evaluation: GB-CC75
 

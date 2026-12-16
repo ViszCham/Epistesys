@@ -73,9 +73,8 @@ impl Reader<'_, '_> {
             .reports
             .get(metric)
             .ok_or(FormulaError::MissingMetric(metric))?;
-        if report.definition != self.profile.definition(metric)? {
-            return Err(FormulaError::DefinitionMismatch(metric));
-        }
+        self.profile
+            .check_component_definition(metric, report.definition)?;
         let result = self.state(Some(metric), &report.state)?;
         let signed = matches!(
             metric,

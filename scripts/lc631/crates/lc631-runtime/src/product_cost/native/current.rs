@@ -13,6 +13,22 @@ impl Verified<'_> {
     }
 }
 impl OwnedSemanticProductBaseline<'_, '_> {
+    pub(in crate::product_cost) fn original_profile_inputs(
+        &self,
+        view: &ResourceReservationView<'_>,
+    ) -> Result<(Digest32, &ComponentReport, &CostObservation), CostError> {
+        self.check_current(view)?;
+        let risk = self
+            .ports
+            .risk
+            .report_current(self.ports.responses, view)
+            .map_err(errors::risk)?;
+        Ok((self.root, risk, &self.verified.report))
+    }
+
+    pub(in crate::product_cost) fn selection_pins(&self) -> crate::joint_selection::SelectionPins {
+        self.catalog.selection
+    }
     pub fn historical_report(&self) -> &CostObservation {
         &self.verified.report
     }

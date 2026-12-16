@@ -14,7 +14,20 @@
     "temporal": {"$ref": "#/$defs/maybe_interval"}, "spatial": {"$ref": "#/$defs/maybe_interval"}, "total": {"$ref": "#/$defs/maybe_interval"},
     "gaps": {"type": "array", "items": {"type": ["string", "null"], "maxLength": 128}, "minItems": 2, "maxItems": 2},
     "gates": {"type": "array", "items": {"enum": ["pass", "fail", "needs_evidence", "no_scalar"]}, "minItems": 2, "maxItems": 2},
-    "actual_temporal_observations": {"type": "integer", "minimum": 0, "maximum": 2}, "actual_spatial_observations": {"type": "integer", "minimum": 0, "maximum": 8}
+    "actual_temporal_observations": {"type": "integer", "minimum": 0, "maximum": 2}, "actual_spatial_observations": {"type": "integer", "minimum": 0, "maximum": 8},
+    "creativity_observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["profile", "temporal_loss_exact", "spatial_loss_exact", "translation_loss_exact", "f1_missing_metric_ids", "f2_missing_metric_ids", "score_state"],
+      "properties": {
+        "profile": {"const": "given_same_tuple_exact_tl.v1"},
+        "temporal_loss_exact": {"$ref": "#/$defs/maybe_interval"},
+        "spatial_loss_exact": {"$ref": "#/$defs/maybe_interval"},
+        "translation_loss_exact": {"$ref": "#/$defs/maybe_interval"},
+        "f1_missing_metric_ids": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 65535}, "uniqueItems": true, "minItems": 5, "maxItems": 5},
+        "f2_missing_metric_ids": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 65535}, "uniqueItems": true, "minItems": 19, "maxItems": 19},
+        "score_state": {"const": "no_scalar"}
+      }
+    }
   },
   "$defs": {"maybe_interval": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["lower", "upper"], "properties": {"lower": {"type": "string", "maxLength": 128}, "upper": {"type": "string", "maxLength": 128}}}]}},
   "description": "Exact rational bounds for one declared finite tuple only. Null is NoScalar, not zero. Output cap65536bytes. Current ownership/resource checks precede full bounded encoding and writing; sink error is UnknownDeliveryNoRetry, not host final binding."
