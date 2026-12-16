@@ -123,7 +123,7 @@ mod tests {
             expected(1, 2)
         );
         assert_eq!(
-            GivenMutableContext::new(&[shared.clone()])
+            GivenMutableContext::new(std::slice::from_ref(&shared))
                 .unwrap()
                 .compute()
                 .unwrap()

@@ -248,7 +248,7 @@ pub enum OriginalProductError {
     Cost(CostError),
     Product(ProductError),
     Assessment(MeasurementError),
-    Formula(FormulaError),
+    Formula(Box<FormulaError>),
     ProfileMismatch,
     SubjectMismatch,
     InvalidObservers,
@@ -277,7 +277,7 @@ pub enum OriginalProductState {
         missing: Vec<ComponentMetric>,
         unmeasured: Vec<(ComponentMetric, ComponentState)>,
     },
-    Arithmetic(OriginalArithmetic),
+    Arithmetic(Box<OriginalArithmetic>),
 }
 
 /// Build the risk-side identity from the live formal product, not detached
@@ -439,7 +439,7 @@ fn given_knownness(
     binding.producer = definition;
     binding.result = tagged(b"epistesys.original-product.knownness.exact.v1", corpus);
     let interval = RationalInterval::exact_ratio(i64::from(matched), 1)
-        .map_err(|e| OriginalProductError::Formula(e.into()))?;
+        .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?;
     Ok(Some(ComponentReport {
         metric: ComponentMetric::Knownness,
         definition,
@@ -604,7 +604,7 @@ fn given_solve_gain(
         independence: IndependenceStatus::SharedDependency,
         state: ComponentState::Measured(
             RationalInterval::exact_ratio(gain, 1)
-                .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
         ),
     }))
 }
@@ -701,7 +701,7 @@ fn given_circuit_design_gain(
         independence: IndependenceStatus::SharedDependency,
         state: ComponentState::Measured(
             RationalInterval::exact_ratio(gain, 1)
-                .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
         ),
     }))
 }
@@ -780,7 +780,7 @@ fn given_reframe_gain(
         independence: IndependenceStatus::SharedDependency,
         state: ComponentState::Measured(
             RationalInterval::exact_ratio(rescued, 2)
-                .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
         ),
     }))
 }
@@ -865,7 +865,7 @@ fn given_cross_domain_bridge_gain(
         independence: IndependenceStatus::SharedDependency,
         state: ComponentState::Measured(
             RationalInterval::exact_ratio(gain, 2)
-                .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
         ),
     }))
 }
@@ -941,7 +941,7 @@ fn given_rebind_fraction(
         independence: IndependenceStatus::SharedDependency,
         state: ComponentState::Measured(
             RationalInterval::exact_ratio(i64::from(success), 1)
-                .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
         ),
     }))
 }
@@ -1012,7 +1012,7 @@ fn given_transfer_gain(
         independence: IndependenceStatus::SharedDependency,
         state: ComponentState::Measured(
             RationalInterval::exact_ratio(gain, 1)
-                .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
         ),
     }))
 }
@@ -1062,7 +1062,7 @@ fn given_bridge_compatibility(
     binding.producer = definition;
     binding.result = result;
     let interval = RationalInterval::exact_ratio(use_equal, 2)
-        .map_err(|e| OriginalProductError::Formula(e.into()))?;
+        .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?;
     Ok((
         compat::HardState::Pass,
         Some(ComponentReport {
@@ -1215,7 +1215,7 @@ fn given_coverage_gain(
     // valuations is NOT treated as partially solving that query.
     let point = |passes| {
         RationalInterval::exact_ratio(i64::from(passes), 1)
-            .map_err(|e| OriginalProductError::Formula(e.into()))
+            .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))
     };
     let base = point(base)?;
     let target = point(target)?;
@@ -1306,7 +1306,7 @@ fn given_redundancy(
     let count = tables.len();
     let distinct = classes.into_iter().filter(|seen| *seen).count();
     let interval = RationalInterval::exact_ratio((count - distinct) as i64, count as i64)
-        .map_err(|e| OriginalProductError::Formula(e.into()))?;
+        .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?;
     let result = Digest32::from_bytes(evidence.finalize().into());
     let mut binding = template.binding;
     binding.producer = definition;
@@ -1375,7 +1375,8 @@ fn given_legacy_failures(
         return Ok(None);
     }
     let ratio = |n| {
-        RationalInterval::exact_ratio(n, count).map_err(|e| OriginalProductError::Formula(e.into()))
+        RationalInterval::exact_ratio(n, count)
+            .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))
     };
     let result = Digest32::from_bytes(evidence.finalize().into());
     let mut binding = template.binding;
@@ -1433,7 +1434,7 @@ fn optional_boolean_distance(
     binding.producer = definition;
     binding.result = result;
     let interval = RationalInterval::exact_ratio(differences, 2)
-        .map_err(|e| OriginalProductError::Formula(e.into()))?;
+        .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?;
     Ok(Some(ComponentReport {
         metric: ComponentMetric::SemanticConfigurationDistance,
         definition,
@@ -1465,6 +1466,12 @@ pub fn evaluate_original_product_current(
     )
 }
 
+// Keep the existing public explicit-artifact entry point; consolidate the
+// common parameters internally without changing how callers supply evidence.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "preserve the explicit-artifact public entry point"
+)]
 pub fn evaluate_original_product_with_artifact_current(
     baseline: &OwnedSemanticProductBaseline<'_, '_>,
     candidate: &OwnedSemanticProductCost<'_, '_>,
@@ -1478,15 +1485,17 @@ pub fn evaluate_original_product_with_artifact_current(
     candidate
         .with_current(baseline, expected, view, |current| {
             evaluate_live(
-                baseline,
-                expected,
-                profile,
+                LiveEvaluation {
+                    baseline,
+                    expected,
+                    profile,
+                    observers,
+                    view,
+                },
                 formula,
-                observers,
                 artifact,
                 &current,
                 &mut FiniteObservationBuffer::default(),
-                view,
             )
         })
         .map_err(OriginalProductError::Cost)?
@@ -1505,17 +1514,29 @@ struct FiniteObservationBuffer {
     transfer_gain: Option<RationalInterval>,
 }
 
+#[derive(Clone, Copy)]
+struct LiveEvaluation<'a, 'b, 'c, 'd, 'e, 'f, 'g> {
+    baseline: &'a OwnedSemanticProductBaseline<'b, 'c>,
+    expected: &'a NativeProductInput<'b, 'c>,
+    profile: &'a FormulaProfile,
+    observers: &'a OriginalProductObservers<'d, 'e, 'f>,
+    view: &'a ResourceReservationView<'g>,
+}
+
 fn evaluate_live(
-    baseline: &OwnedSemanticProductBaseline<'_, '_>,
-    expected: &NativeProductInput<'_, '_>,
-    profile: &FormulaProfile,
+    context: LiveEvaluation<'_, '_, '_, '_, '_, '_, '_>,
     formula: OriginalFormula,
-    observers: &OriginalProductObservers<'_, '_, '_>,
     artifact: Option<OriginalArtifactObserver<'_, '_, '_, '_, '_, '_, '_, '_>>,
     current: &super::CurrentCostObservation<'_>,
     observed_metrics: &mut FiniteObservationBuffer,
-    view: &ResourceReservationView<'_>,
 ) -> Result<OriginalProductState, OriginalProductError> {
+    let LiveEvaluation {
+        baseline,
+        expected,
+        profile,
+        observers,
+        view,
+    } = context;
     let scratch = claim(view, 128 * 1024).map_err(OriginalProductError::Cost)?;
     let cost = current.cost();
     let base = baseline.historical_report();
@@ -1545,7 +1566,7 @@ fn evaluate_live(
     }
     profile
         .ranking_allowed(formula)
-        .map_err(OriginalProductError::Formula)?;
+        .map_err(|error| OriginalProductError::Formula(Box::new(error)))?;
     if let Some((owner, plan, program)) = observers.compatibility {
         let report = owner
             .report_current(plan, program, view)
@@ -1582,7 +1603,7 @@ fn evaluate_live(
     let description_bits = Rational::from_integer(cost.bits().into());
     let description_state = ComponentState::Measured(
         RationalInterval::new(description_bits.clone(), description_bits)
-            .map_err(|e| OriginalProductError::Formula(e.into()))?,
+            .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
     );
     let mut description_binding = risk.binding;
     description_binding.producer = tagged(
@@ -1628,7 +1649,7 @@ fn evaluate_live(
         let k0 = i64::try_from(base.bits()).map_err(|_| OriginalProductError::InvalidObservers)?;
         let kz = i64::try_from(cost.bits()).map_err(|_| OriginalProductError::InvalidObservers)?;
         let gain = RationalInterval::exact_ratio(k0 - kz, k0.max(kz))
-            .map_err(|e| OriginalProductError::Formula(e.into()))?;
+            .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?;
         Some(ComponentReport {
             metric: ComponentMetric::Compression,
             definition: original_product_compression_definition(cost.profile_digest()),
@@ -1651,7 +1672,7 @@ fn evaluate_live(
             definition: preserve_definition,
             state: ComponentState::Measured(
                 RationalInterval::exact_ratio(1, 1)
-                    .map_err(|e| OriginalProductError::Formula(e.into()))?,
+                    .map_err(|e| OriginalProductError::Formula(Box::new(e.into())))?,
             ),
             ..description.clone()
         })
@@ -1996,7 +2017,7 @@ pub fn capture_original_product_profile_current(
         definitions,
         precision,
     )
-    .map_err(OriginalProductError::Formula)
+    .map_err(|error| OriginalProductError::Formula(Box::new(error)))
 }
 
 #[derive(Debug)]
@@ -2048,27 +2069,26 @@ pub fn measure_original_product_pair_current<'a, 'v>(
     candidate
         .with_current(baseline, input, view, |current| {
             let mut observed_metrics = FiniteObservationBuffer::default();
-            let f1 = evaluate_live(
+            let context = LiveEvaluation {
                 baseline,
-                input,
+                expected: input,
                 profile,
-                OriginalFormula::F1V1,
                 observers,
+                view,
+            };
+            let f1 = evaluate_live(
+                context,
+                OriginalFormula::F1V1,
                 None,
                 &current,
                 &mut observed_metrics,
-                view,
             )?;
             let f2 = evaluate_live(
-                baseline,
-                input,
-                profile,
+                context,
                 OriginalFormula::F2V1,
-                observers,
                 artifact,
                 &current,
                 &mut observed_metrics,
-                view,
             )?;
             let target = current.cost();
             let base = baseline.historical_report();
@@ -2139,7 +2159,7 @@ fn evaluate(
             Some(report) => {
                 profile
                     .check_component_definition(metric, report.definition)
-                    .map_err(OriginalProductError::Formula)?;
+                    .map_err(|error| OriginalProductError::Formula(Box::new(error)))?;
                 if !matches!(
                     report.state,
                     ComponentState::Measured(_) | ComponentState::Estimated { .. }
@@ -2172,9 +2192,11 @@ fn evaluate(
         assessment: &assessment,
         translation_loss: loss,
     };
-    let result =
-        evaluate_components(profile, formula, &input).map_err(OriginalProductError::Formula)?;
-    Ok(OriginalProductState::Arithmetic(result.arithmetic))
+    let result = evaluate_components(profile, formula, &input)
+        .map_err(|error| OriginalProductError::Formula(Box::new(error)))?;
+    Ok(OriginalProductState::Arithmetic(Box::new(
+        result.arithmetic,
+    )))
 }
 
 // Formula arithmetic smoke test only. These explicit synthetic leaves are
@@ -2297,8 +2319,8 @@ mod tests {
             let partial = rows.iter().skip(1).collect::<Vec<_>>();
             assert!(matches!(
                 evaluate(&profile, formula, subject, loss(), &partial),
-                Err(OriginalProductError::Formula(FormulaError::DefinitionMismatch(metric)))
-                    if metric == foreign_metric
+                Err(OriginalProductError::Formula(error))
+                    if matches!(*error, FormulaError::DefinitionMismatch(metric) if metric == foreign_metric)
             ));
             rows[1].definition = real_definition;
             let unmeasured = rows[1].metric;

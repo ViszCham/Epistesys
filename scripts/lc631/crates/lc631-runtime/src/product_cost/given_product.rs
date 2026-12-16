@@ -168,13 +168,13 @@ pub fn evaluate_given_product<'i, 'p, 'v>(
         "stage-b-case-spec-v1",
         vec![
             symbol("BooleanReferenceAgreement"),
-            app("atoms-v1", vec![symbol(&input.atom)]),
+            app("atoms-v1", vec![symbol(input.atom)]),
             app("theory-v1", vec![]),
             symbol("SoftFiniteValidation"),
             symbol("AllAdmissibleAssignments"),
         ],
     ))?;
-    let reference = wire(input.reference.term(&input.atom))?;
+    let reference = wire(input.reference.term(input.atom))?;
     let oracle = digest("given-product/closed-boolean-reference.v1");
     let one = rational(1);
     let key = b"boolean-reference";
@@ -194,7 +194,7 @@ pub fn evaluate_given_product<'i, 'p, 'v>(
             vec![
                 symbol("Monotonic"),
                 Term::Integer(0.into()),
-                symbol(&input.clock_label),
+                symbol(input.clock_label),
             ],
         ),
     )?;
@@ -212,7 +212,7 @@ pub fn evaluate_given_product<'i, 'p, 'v>(
                 symbol(unit),
                 symbol("given-x"),
                 symbol("given-y"),
-                symbol(&input.frame_label),
+                symbol(input.frame_label),
                 Term::Integer(0.into()),
                 Term::Integer(0.into()),
             ],
